@@ -67,7 +67,7 @@ const TYPE_MISMATCH = "Make the two types agree: convert the value, or change th
 // the mistake (test/diagnostics.test.mjs triggers every one), so a rename shows up.
 const HINTS: Record<string, string> = {
   "bynk.given.undeclared_capability":
-    "List the capability after `given` in the handler's signature, e.g. `on call() -> Effect[String] given Logger`.",
+    "List the capability after `given` in the handler's signature, e.g. `on call() -> Effect[String] by Worker given Logger`.",
   "bynk.given.unknown_capability":
     "Check the spelling, and bring the capability in with `consumes bynk { … }` at the top of the file.",
   "bynk.given.unused_capability": "Remove it from `given`, or use it in the handler's body.",

@@ -49,8 +49,10 @@ export const TOUR: TourStep[] = [
 
 consumes bynk { Logger }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] given Logger {
+	on call() -> Effect[String] by Worker given Logger {
 		let _ <- Logger.info("Greeting someone")
 		"Hello, world"
 	}
@@ -60,8 +62,10 @@ service playground {
 
 consumes bynk { Logger }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] given Logger {
+	on call() -> Effect[String] by Worker given Logger {
 		let _ <- Logger.info("Greeting someone")
 		"Hello, Ada"
 	}
@@ -85,8 +89,10 @@ service playground {
 
 consumes bynk { Logger }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Int] given Logger {
+	on call() -> Effect[Int] by Worker given Logger {
 		let _ <- Logger.info("Rolling a d6...")
 		let n <- Random.int(1, 7)
 		n
@@ -97,8 +103,10 @@ service playground {
 
 consumes bynk { Random, Logger }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Int] given Random, Logger {
+	on call() -> Effect[Int] by Worker given Random, Logger {
 		let _ <- Logger.info("Rolling a d6...")
 		let n <- Random.int(1, 7)
 		n
@@ -124,8 +132,10 @@ type Point = {
 	y: Int,
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Point] {
+	on call() -> Effect[Point] by Worker {
 		Point {
 			x: 3,
 			y: 4,
@@ -140,8 +150,10 @@ type Point = {
 	y: Int,
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Point] {
+	on call() -> Effect[Point] by Worker {
 		Point {
 			x: 10,
 			y: 20,
@@ -170,8 +182,10 @@ service playground {
 
 type Light = enum { Red, Green, Yellow }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] {
+	on call() -> Effect[String] by Worker {
 		match Yellow {
 			Red => "stop",
 			Green => "go",
@@ -183,8 +197,10 @@ service playground {
 
 type Light = enum { Red, Green, Yellow }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] {
+	on call() -> Effect[String] by Worker {
 		match Yellow {
 			Red => "stop",
 			Green => "go",
@@ -206,8 +222,10 @@ service playground {
 
 type Slug = String where Matches("[a-z]+")
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Bool] {
+	on call() -> Effect[Bool] by Worker {
 		match Slug.of("Hello World") {
 			Ok(_) => true,
 			Err(_) => false,
@@ -219,8 +237,10 @@ service playground {
 
 type Slug = String where Matches("[a-z]+")
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Bool] {
+	on call() -> Effect[Bool] by Worker {
 		match Slug.of("hello") {
 			Ok(_) => true,
 			Err(_) => false,
@@ -243,8 +263,10 @@ fn grade(score: Int) -> String {
 	"fail"
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] {
+	on call() -> Effect[String] by Worker {
 		grade(72)
 	}
 }
@@ -255,8 +277,10 @@ fn grade(score: Int) -> String {
 	if score >= 90 { "A" } else { if score >= 50 { "pass" } else { "fail" } }
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] {
+	on call() -> Effect[String] by Worker {
 		grade(72)
 	}
 }
@@ -272,8 +296,10 @@ service playground {
     task: "Cover the missing `None` case, returning `\"empty\"`.",
     starter: `context tour.option
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] {
+	on call() -> Effect[String] by Worker {
 		let xs = [3, 8, 12]
 		match xs.first() {
 			Some(n) => "first is \\(n)",
@@ -283,8 +309,10 @@ service playground {
 `,
     solution: `context tour.option
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] {
+	on call() -> Effect[String] by Worker {
 		let xs = [3, 8, 12]
 		match xs.first() {
 			Some(n) => "first is \\(n)",
@@ -311,8 +339,10 @@ fn parseAge(s: String) -> Result[Int, String] {
 	}
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] {
+	on call() -> Effect[String] by Worker {
 		match parseAge("-5") {
 			Ok(n) => "age \\(n)",
 		}
@@ -328,8 +358,10 @@ fn parseAge(s: String) -> Result[Int, String] {
 	}
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] {
+	on call() -> Effect[String] by Worker {
 		match parseAge("-5") {
 			Ok(n) => "age \\(n)",
 			Err(e) => "problem: \\(e)",
@@ -360,8 +392,10 @@ fn nextAge(s: String) -> Result[Int, String] {
 	Ok(n + 1)
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Int] {
+	on call() -> Effect[Int] by Worker {
 		match nextAge("41") {
 			Ok(n) => n,
 			Err(_) => 0,
@@ -383,8 +417,10 @@ fn nextAge(s: String) -> Result[Int, String] {
 	Ok(n + 1)
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Int] {
+	on call() -> Effect[Int] by Worker {
 		match nextAge("41") {
 			Ok(n) => n,
 			Err(_) => 0,
