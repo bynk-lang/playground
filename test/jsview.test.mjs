@@ -46,8 +46,10 @@ test("every example's files are all grouped, each exactly once", () => {
 test("a capability-free context named compose is the program's own code", () => {
   const files = compile(`context compose
 
+actor Worker { auth = Internal }
+
 service playground {
-  on call() -> Effect[Int] { 42 }
+  on call() -> Effect[Int] by Worker { 42 }
 }
 `);
   const own = files.find((f) => f.path === "compose.js");

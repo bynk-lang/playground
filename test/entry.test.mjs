@@ -19,8 +19,10 @@ const NO_CAPABILITY = `context demo.records
 
 type Point = { x: Int, y: Int }
 
+actor Worker { auth = Internal }
+
 service playground {
-  on call() -> Effect[Point] {
+  on call() -> Effect[Point] by Worker {
     Point { x: 3, y: 4 }
   }
 }
@@ -31,8 +33,10 @@ consumes bynk { Logger }
 
 type Point = { x: Int, y: Int }
 
+actor Worker { auth = Internal }
+
 service playground {
-  on call() -> Effect[Point] given Logger {
+  on call() -> Effect[Point] by Worker given Logger {
     Point { x: 3, y: 4 }
   }
 }
@@ -72,8 +76,8 @@ test("a program with no service has nothing to run, and says so rather than fail
 });
 
 test("only `service playground` runs; another service, however it is named or placed, does not", async () => {
-  const handler = (name, v) => `service ${name} {\n  on call() -> Effect[Int] {\n    ${v}\n  }\n}\n`;
-  const head = "context demo.pick\n\n";
+  const handler = (name, v) => `service ${name} {\n  on call() -> Effect[Int] by Worker {\n    ${v}\n  }\n}\n`;
+  const head = "context demo.pick\n\nactor Worker { auth = Internal }\n\n";
   const first = await runSource(head + handler("other", "1") + "\n" + handler("playground", "2"), "entry");
   assert.ok(first.ok, String(first.errors));
   assert.equal(first.value, "2", "playground runs even when another service comes first");

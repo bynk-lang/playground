@@ -33,8 +33,10 @@ export const EXAMPLES: Example[] = [
 
 consumes bynk { Logger }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] given Logger {
+	on call() -> Effect[String] by Worker given Logger {
 		let _ <- Logger.info("Hello from Bynk!")
 		"Hello from Bynk!"
 	}
@@ -51,8 +53,10 @@ service playground {
 
 consumes bynk { Random, Logger }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Int] given Random, Logger {
+	on call() -> Effect[Int] by Worker given Random, Logger {
 		let _ <- Logger.info("Rolling a d6...")
 		let n <- Random.int(1, 7)
 		n
@@ -72,8 +76,10 @@ type Point = {
 	y: Int,
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Point] {
+	on call() -> Effect[Point] by Worker {
 		Point {
 			x: 3,
 			y: 4,
@@ -97,8 +103,10 @@ type Point = {
 	y: Int,
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Point] given Logger {
+	on call() -> Effect[Point] by Worker given Logger {
 		let _ <- Logger.info("Building a point")
 		Point {
 			x: 3,
@@ -120,8 +128,10 @@ consumes bynk { Logger }
 
 type Light = enum { Red, Green, Yellow }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] given Logger {
+	on call() -> Effect[String] by Worker given Logger {
 		let _ <- Logger.info("The light is green")
 		match Green {
 			Red => "stop",
@@ -151,8 +161,10 @@ fn area(s: Shape) -> Int {
 	}
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Int] {
+	on call() -> Effect[Int] by Worker {
 		area(Rect(3, 4))
 	}
 }
@@ -170,8 +182,10 @@ consumes bynk { Logger }
 
 type Slug = String where Matches("[a-z]+")
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Bool] given Logger {
+	on call() -> Effect[Bool] by Worker given Logger {
 		let _ <- Logger.info("Is \\"hello\\" a valid slug?")
 		match Slug.of("hello") {
 			Ok(_) => true,
@@ -193,8 +207,10 @@ fn grade(score: Int) -> String {
 	if score >= 90 { "A" } else { if score >= 50 { "pass" } else { "fail" } }
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] {
+	on call() -> Effect[String] by Worker {
 		grade(72)
 	}
 }
@@ -207,8 +223,10 @@ service playground {
     blurb: "Collapse a list to one value with a function.",
     source: `context demo.lists
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Int] {
+	on call() -> Effect[Int] by Worker {
 		let xs = [1, 2, 3, 4]
 		xs.fold(0, (acc, x) => acc + x)
 	}
@@ -226,8 +244,10 @@ fn initials(name: String) -> String {
 	name.split(" ").map((w) => w.slice(0, 1).toUpper()).fold("", (acc, c) => acc.concat(c))
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] {
+	on call() -> Effect[String] by Worker {
 		let name = "  ada lovelace  ".trim()
 		let shout = name.toUpper()
 		shout.concat(" (").concat(initials(name)).concat(")")
@@ -256,8 +276,10 @@ fn tally(words: List[String]) -> Map[String, Int] {
 	words.fold(empty, bump)
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Int] given Logger {
+	on call() -> Effect[Int] by Worker given Logger {
 		let counts = tally(["red", "blue", "red", "green", "red"])
 		let _ <- Logger.info("colours seen: ".concat(counts.keys().length().toString()))
 		match counts.get("red") {
@@ -292,8 +314,10 @@ fn factorial(n: Int) -> Int {
 	if n <= 1 { 1 } else { n * factorial(n - 1) }
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Int] {
+	on call() -> Effect[Int] by Worker {
 		eval(Add(Num(factorial(3)), Mul(Num(2), Num(10))))
 	}
 }
@@ -307,8 +331,10 @@ service playground {
     blurb: "No null: a value that may be missing is an Option.",
     source: `context demo.option
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] {
+	on call() -> Effect[String] by Worker {
 		let xs = [3, 8, 12]
 		match xs.first() {
 			Some(n) => "first is \\(n)",
@@ -333,8 +359,10 @@ fn parseAge(s: String) -> Result[Int, String] {
 	}
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[String] {
+	on call() -> Effect[String] by Worker {
 		match parseAge("-5") {
 			Ok(n) => "age \\(n)",
 			Err(e) => "problem: \\(e)",
@@ -363,8 +391,10 @@ fn nextAge(s: String) -> Result[Int, String] {
 	Ok(n + 1)
 }
 
+actor Worker { auth = Internal }
+
 service playground {
-	on call() -> Effect[Int] {
+	on call() -> Effect[Int] by Worker {
 		match nextAge("41") {
 			Ok(n) => n,
 			Err(_) => 0,
