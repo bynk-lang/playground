@@ -43,10 +43,9 @@ the bound.
 const SNIPPET_TTL: Duration = 30.days
 
 ---
-`SNIPPET_TTL` in seconds, which is what `Kv.putTtl` takes. Written as
-`toMillis() / 1000` until `Duration` has `toSeconds()` and `putTtl` accepts a
-`Duration` (bynk-lang/bynk#3771).
+`SNIPPET_TTL`, for `KvTtl.of`: `Kv.putTtl` takes the refined `KvTtl`, not a bare
+`Duration`.
 ---
-fn snippetTtlSeconds() -> Int {
-	SNIPPET_TTL.toMillis() / 1000
+fn snippetTtl() -> Duration {
+	SNIPPET_TTL
 }
