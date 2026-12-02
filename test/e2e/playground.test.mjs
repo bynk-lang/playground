@@ -1143,8 +1143,8 @@ test("problems are reachable from the keyboard: the count jumps to the first, Ct
   await page.eval(`document.getElementById("diag-summary").focus()`);
   await page.click("#diag-summary");
   assert.equal(await page.eval(`document.activeElement.classList.contains("cm-content")`), true, "focus is in the editor");
-  // At the `1 + "a"` on line 5.
-  assert.equal(await page.eval(`[...document.querySelectorAll(".cm-content .cm-line")].findIndex((l) => l.classList.contains("cm-activeLine")) + 1`), 5);
+  // At the `1 + "a"` on line 7.
+  assert.equal(await page.eval(`[...document.querySelectorAll(".cm-content .cm-line")].findIndex((l) => l.classList.contains("cm-activeLine")) + 1`), 7);
   await page.key("m", { ctrl: true, shift: true });
   await page.waitFor(`document.querySelector(".cm-panel-lint")`, "the list of problems");
   assert.match(await page.text(".cm-panel-lint"), /operator \+ requires Int/);
