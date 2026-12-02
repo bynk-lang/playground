@@ -12,6 +12,7 @@ const INDEX = "https://bynk-lang.org/book/reference/diagnostics/";
 // `<h2 id>`s rather than slugged from the titles, so a heading like "Properties
 // (generative tests)" can't be guessed wrong. A segment not listed here is in "Other".
 const SECTIONS: Record<string, string> = {
+  actor: "actors",
   agent: "agents",
   agents: "agents",
   asset: "static-assets",
@@ -66,8 +67,10 @@ const TYPE_MISMATCH = "Make the two types agree: convert the value, or change th
 // The hints, by exact code. Each code here is one the pinned compiler really emits for
 // the mistake (test/diagnostics.test.mjs triggers every one), so a rename shows up.
 const HINTS: Record<string, string> = {
+  "bynk.actor.missing_by_on_call":
+    "Declare who may call the handler: add `actor Worker { auth = Internal }` to the file, and put `by Worker` after the return type, e.g. `on call() -> Effect[String] by Worker`.",
   "bynk.given.undeclared_capability":
-    "List the capability after `given` in the handler's signature, e.g. `on call() -> Effect[String] by Worker given Logger`.",
+    "List the capability after `given` in the handler's signature, e.g. `on call() -> Effect[String] by Worker given Logger`, where `Worker` is the actor the file declares.",
   "bynk.given.unknown_capability":
     "Check the spelling, and bring the capability in with `consumes bynk { … }` at the top of the file.",
   "bynk.given.unused_capability": "Remove it from `given`, or use it in the handler's body.",

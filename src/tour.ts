@@ -43,7 +43,7 @@ export const TOUR: TourStep[] = [
     id: "run",
     title: "Run a service",
     prose:
-      "A Bynk program is a `context` holding one or more services, each declared with `service`. This one logs a line and returns a `String`, which the Result tab shows after `⇒`. Run always calls the service named `playground`, so keep that name for whatever you want to run: it is the playground's entry point, not a Bynk keyword.",
+      "A Bynk program is a `context` holding one or more services, each declared with `service`. This one logs a line and returns a `String`, which the Result tab shows after `⇒`. Run always calls the service named `playground`, so keep that name for whatever you want to run: it is the playground's entry point, not a Bynk keyword. A handler also says who may call it: `by Worker` names an `actor`, declared above the service, for an internal caller.",
     task: "Change the returned string so it greets you instead of the world, then press Check.",
     starter: `context tour.run
 

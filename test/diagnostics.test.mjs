@@ -17,8 +17,11 @@ const { hintFor, learnMoreHref } = await import(`data:text/javascript;base64,${B
 const program = (body, { decls = "", given = " given Logger" } = {}) =>
   `context demo.t\n\nconsumes bynk { Logger }\nactor Worker { auth = Internal }\n${decls}\nservice playground {\n\ton call() -> Effect[String] by Worker${given} {\n${body}\n\t}\n}\n`;
 
+const noActor = `context demo.t\n\nservice playground {\n\ton call() -> Effect[String] {\n\t\t"x"\n\t}\n}\n`;
+
 // Each newcomer mistake, and the code the compiler reports for it.
 const MISTAKES = [
+  ["a handler with no `by` actor", noActor, "bynk.actor.missing_by_on_call"],
   ["a capability used without `given`", program(`\t\tlet _ <- Logger.info("hi")\n\t\t"x"`, { given: "" }), "bynk.given.undeclared_capability"],
   ["a misspelt capability", program(`\t\t"x"`, { given: " given Clok" }), "bynk.given.unknown_capability"],
   ["a capability declared but not used", program(`\t\t"x"`), "bynk.given.unused_capability"],
@@ -54,6 +57,7 @@ test("a code links to its category's section of the diagnostic index", () => {
   assert.equal(learnMoreHref("bynk.types.non_exhaustive_match"), `${index}#type-checking`);
   assert.equal(learnMoreHref("bynk.given.unused_capability"), `${index}#given-capabilities`);
   assert.equal(learnMoreHref("bynk.property.whatever"), `${index}#properties-generative-tests`);
+  assert.equal(learnMoreHref("bynk.actor.missing_by_on_call"), `${index}#actors`);
   assert.equal(learnMoreHref("bynk.parse.expected_unit_header"), `${index}#parser`);
   // A segment the index doesn't head is listed under "Other".
   assert.equal(learnMoreHref("bynk.target.vendor_required"), `${index}#other`);
