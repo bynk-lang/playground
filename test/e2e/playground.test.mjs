@@ -1100,6 +1100,39 @@ test("on a phone the panes stack and nothing scrolls sideways", { skip }, async 
     await page.setViewport(1512, 860);
   }
 });
+test("? and the Learn menu open the keyboard shortcuts, but ? in the editor or an argument is typed", { skip }, async () => {
+  const isOpen = () => page.eval(`document.getElementById("shortcuts-sheet").open`);
+  // `page.key` has no "?", so send it to whatever has focus.
+  const pressQuestion = () =>
+    page.eval(`(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true }))`);
+  // A program with Arguments, so there is a real field to type in.
+  share.store.set("greet", GREET);
+  await fresh("?s=greet");
+  await page.waitFor(`!document.getElementById("args").hidden`, "the Arguments row");
+
+  await page.eval(`document.activeElement?.blur()`);
+  await pressQuestion();
+  assert.equal(await isOpen(), true);
+  await page.key("Escape");
+  assert.equal(await isOpen(), false);
+
+  // A scripted click doesn't move focus, so focus the editor directly.
+  await page.eval(`document.querySelector(".cm-content").focus()`);
+  assert.equal(await page.eval(`!!document.activeElement.closest(".cm-editor")`), true);
+  await pressQuestion();
+  assert.equal(await isOpen(), false);
+
+  await page.eval(`document.querySelector("#args input").focus()`);
+  assert.equal(await page.eval(`document.activeElement.matches("#args input")`), true);
+  await pressQuestion();
+  assert.equal(await isOpen(), false);
+
+  await page.click("#learn-btn");
+  await page.click("#shortcuts-btn");
+  assert.equal(await isOpen(), true);
+  await page.key("Escape");
+  assert.equal(await isOpen(), false);
+});
 
 // --- Accessibility review -------------------------------------------------------------
 
