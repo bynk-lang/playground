@@ -19,14 +19,14 @@ export interface CompletionItem {
 export type Complete = (source: string, offset: number) => CompletionItem[];
 
 export interface RefEntry {
-  /// What it is called: `Int.parse`, `Logger.info`, `bynk.list.map`.
+  /// What it is called: `Int.parse`, `Logger.info`, `parseQuery`.
   name: string;
   signature: string;
 }
 
 export interface RefGroup {
   section: "Types" | "Capabilities" | "Modules";
-  /// The type, capability or module: `Int`, `Logger`, `bynk.list`.
+  /// The type, capability or module: `Int`, `Logger`, `bynk.url`.
   owner: string;
   /// The compiler's one-line description of it, when it has one.
   about?: string;
@@ -48,7 +48,7 @@ function at(complete: Complete, source: string): CompletionItem[] {
 const unit = (head: string, body: string, given = "") =>
   `context demo.reference\n\n${head}\nservice s {\n\ton call() -> Effect[Int]${given} {\n${body}\n\t\t1\n\t}\n}\n`;
 
-// The signature, without the compiler's trailing " — operation of `Logger`" / " — `bynk.list`".
+// The signature, without the compiler's trailing " — operation of `Logger`" / " — `bynk.url`".
 const signature = (detail = "") => detail.replace(/\s+—\s+.*$/, "");
 
 export function harvestReference(complete: Complete): RefGroup[] {

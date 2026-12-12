@@ -37,8 +37,8 @@ test("capability operations come with their signatures, without the compiler's s
 });
 
 test("module functions are listed under their module", () => {
-  const list = groups.find((g) => g.section === "Modules" && g.owner === "bynk.string");
-  assert.ok(list?.entries.some((e) => e.name === "join"));
+  const url = groups.find((g) => g.section === "Modules" && g.owner === "bynk.url");
+  assert.ok(url?.entries.some((e) => e.name === "parse"));
 });
 
 test("each type listed by hand still has functions", () => {
