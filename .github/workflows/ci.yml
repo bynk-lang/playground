@@ -101,7 +101,7 @@ jobs:
       - name: Deploy the share service
         id: deploy
         if: steps.mode.outputs.live == 'true'
-        uses: bynk-lang/bynk-deploy@422b47aeb37ba7ad0d8ba1f87755ae7e422dc462 # v2.2.2
+        uses: bynk-lang/bynk-deploy@cfe3ca4cd0eb13234729d46cbd8dbd54c2311f91 # v2.3.0
         with:
           version: ${{ steps.mode.outputs.tag }}
           working-directory: share
@@ -128,7 +128,7 @@ jobs:
           exit 1
       - name: Plan the share service
         if: steps.mode.outputs.live != 'true'
-        uses: bynk-lang/bynk-deploy@422b47aeb37ba7ad0d8ba1f87755ae7e422dc462 # v2.2.2
+        uses: bynk-lang/bynk-deploy@cfe3ca4cd0eb13234729d46cbd8dbd54c2311f91 # v2.3.0
         with:
           version: ${{ steps.mode.outputs.tag }}
           working-directory: share
