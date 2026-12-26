@@ -47,7 +47,7 @@ jobs:
       - name: Read the pinned Bynk release
         id: pin
         run: echo "tag=$(tr -d '[:space:]' < BYNK_VERSION)" >> "$GITHUB_OUTPUT"
-      - uses: bynk-lang/bynk-ci@608976c3fd33157ecc99dec49e5454847008ee0e # v2.0.0
+      - uses: bynk-lang/bynk-ci@50314b64572daea2927e85de309f2359ec108dc6 # v2.0.1
         with:
           version: ${{ steps.pin.outputs.tag }}
           working-directory: share
