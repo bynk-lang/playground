@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
