@@ -122,14 +122,18 @@ test("snippet creation is rate limited by the SHARE_LIMIT binding; reads are not
   await settled();
   const statuses = await page.eval(`(async () => {
     const out = [];
-    for (let i = 0; i < 14; i++) {
+    let retry = null;
+    // 10 creates a minute, counted by the clock's minute. A run that crosses into the next minute
+    // gets a fresh allowance, so it takes up to 21 creates to be sure of a refusal.
+    for (let i = 0; i < 21 && retry === null; i++) {
       const r = await fetch("/api/snippets", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: "context rl.t" + i + "\\n" }) });
       out.push(r.status);
+      if (r.status === 429) retry = r.headers.get("retry-after");
     }
     const read = await fetch("/api/snippets/does-not-exist");
-    return { out, read: read.status, retry: (await fetch("/api/snippets", { method: "POST", body: "{}" })).headers.get("retry-after") };
+    return { out, read: read.status, retry };
   })()`);
-  assert.ok(statuses.out.includes(429), `expected a 429 within 14 creates, got ${statuses.out}`);
+  assert.ok(statuses.out.includes(429), `expected a 429 within 21 creates, got ${statuses.out}`);
   assert.ok(statuses.out.indexOf(429) > 0, "the first create must succeed");
   assert.equal(statuses.out[0], 201);
   assert.equal(statuses.read, 404, "reads still reach the share service once creates are limited");
