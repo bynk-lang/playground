@@ -55,6 +55,8 @@ export function hintFor(code: string): string | null {
 /// What to show under a diagnostic: the stock hint for its code, which is written for
 /// someone new to Bynk, or else the compiler's own notes.
 export function helpFor(d: Pick<Diagnostic, "category" | "notes">): string[] {
-  const hint = hintFor(d.category);
+  // An unknown name such as `return` is no misspelling: its note says what Bynk has instead.
+  const foreign = d.category === "bynk.resolve.unknown_name" && d.notes?.[0]?.startsWith("Bynk has no ");
+  const hint = foreign ? null : hintFor(d.category);
   return hint ? [`Try: ${hint}`] : (d.notes ?? []).map((note) => `Note: ${note}`);
 }
