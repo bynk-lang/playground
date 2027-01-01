@@ -25,7 +25,7 @@ import { BYNK_VERSION, BYNK_WASM, SANDBOX_ORIGIN } from "./shared";
 import type { CompileResult, Diagnostic, EmittedFile, RunCall, RunReply, SandboxConnect } from "./shared";
 import { decodeArgs, encodeArgs, entrySignature, readArg } from "./args";
 import type { EntrySignature, FieldValue } from "./args";
-import { hintFor, learnMoreHref } from "./diagnostics";
+import { helpFor, learnMoreHref, relevant } from "./diagnostics";
 import { harvestReference, searchReference } from "./reference";
 import type { CompletionItem, RefGroup } from "./reference";
 import { EXAMPLES } from "./examples";
@@ -128,7 +128,7 @@ const bynkLinter = linter(
     const text = view.state.doc.toString();
     let diags: Diagnostic[];
     try {
-      diags = (JSON.parse(bynk_analyze(text)) as { diagnostics: Diagnostic[] }).diagnostics;
+      diags = relevant((JSON.parse(bynk_analyze(text)) as { diagnostics: Diagnostic[] }).diagnostics);
     } catch {
       return [];
     }
@@ -280,14 +280,17 @@ function markEdited(): void {
 function renderDiagnostics(diags: Diagnostic[]): void {
   const panel = $("diagnostics");
   panel.innerHTML = "";
+  $("results").classList.remove("blocked");
   if (diags.length === 0) {
     panel.classList.add("empty");
     return;
   }
   panel.classList.remove("empty");
+  // Five rows with the same mistake say how to fix it once, on the first.
+  const said = new Set<string>();
   for (const d of diags) {
     // A row holds the message as a button (click to jump the cursor to the offending
-    // span), then the code as a link to its docs, and a "Try:" hint for common mistakes.
+    // span), then the code as a link to its docs, and what to try.
     // The link sits beside the button, not in it: a link can't nest inside a button.
     const row = document.createElement("div");
     row.className = `diag diag-${d.severity}`;
@@ -305,7 +308,7 @@ function renderDiagnostics(diags: Diagnostic[]): void {
     row.appendChild(jump);
     // `category` is a fixed compiler constant today; escape it too (textContent) so this
     // stays injection-proof if a future diagnostic ever derives a category from source.
-    const href = learnMoreHref(d.category);
+    const href = learnMoreHref(d);
     let cat: HTMLElement;
     if (href) {
       const a = document.createElement("a");
@@ -321,12 +324,13 @@ function renderDiagnostics(diags: Diagnostic[]): void {
     }
     cat.className = "diag-cat";
     row.appendChild(cat);
-    const hint = hintFor(d.category);
-    if (hint) {
+    for (const help of helpFor(d)) {
+      if (said.has(help)) continue;
+      said.add(help);
       const p = document.createElement("p");
       p.className = "diag-hint";
       // Backticks in a hint mark code.
-      p.append("Try: ", proseNode(hint));
+      p.append(proseNode(help));
       row.appendChild(p);
     }
     panel.appendChild(row);
@@ -743,6 +747,7 @@ async function compileAndRun(remember = false): Promise<TourOutcome> {
   let result: CompileResult;
   try {
     result = JSON.parse(bynk_compile(source())) as CompileResult;
+    result.diagnostics = relevant(result.diagnostics);
   } catch (e) {
     setStatus("compiler error", "error");
     renderDiagnostics([
@@ -756,6 +761,8 @@ async function compileAndRun(remember = false): Promise<TourOutcome> {
   lastFiles = result.ok ? result.files : [];
 
   if (!result.ok) {
+    // Nothing ran, so the list may use the space the result would have had.
+    $("results").classList.add("blocked");
     const n = result.diagnostics.filter((d) => d.severity === "error").length;
     lastNote = `Fix the ${n} error${n === 1 ? "" : "s"} above, then run again.`;
     renderOutput();
@@ -1209,6 +1216,13 @@ function scheduleDraftSave(): void {
 // It has said its piece once the visitor carries on: the first edit or run puts it away.
 function hideRestoredNote(): void {
   $("restored-note").hidden = true;
+}
+
+// A first visit: no draft of their own, and not here for someone's shared snippet.
+function mountIntroNote(): void {
+  const note = $("intro-note");
+  note.hidden = restoredDraft || openedShared || linkProblem !== null || !!EMBED;
+  $("intro-dismiss").addEventListener("click", () => (note.hidden = true));
 }
 
 function mountRestoredNote(): void {
@@ -1704,6 +1718,7 @@ async function main(): Promise<void> {
   mountShareSheet();
   mountSharedNote();
   mountRestoredNote();
+  mountIntroNote();
   mountLinkNote();
   if (EMBED && !INLINE) {
     // "Open in playground": the same snippet in the full page, in a new tab. An inline

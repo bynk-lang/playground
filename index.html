@@ -265,6 +265,10 @@
       #unsupported { background: var(--surface-raised); color: var(--brand-text); padding: 0.5rem 0.75rem;
         border-bottom: 1px solid var(--line); font-size: 0.8125rem; }
       #diagnostics { border-bottom: 1px solid var(--line); max-height: 9rem; overflow: auto; }
+      /* After a failed run there is no result: the list takes what room it needs. */
+      #results.blocked { display: flex; flex-direction: column; }
+      #results.blocked > * { flex: none; }
+      #results.blocked > #diagnostics { flex: 0 1 auto; min-height: 0; max-height: none; }
       #diagnostics.empty { display: none; }
       .diag { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; padding: 0.375rem 0.75rem;
         border-bottom: 1px solid var(--line); font: 400 0.75rem/1.125rem var(--font-mono); }
@@ -391,7 +395,7 @@
 
       /* The compact embed view (?embed=1): run it, or open it in the full playground. */
       [data-embed] #examples, [data-embed] #tour-btn, [data-embed] #format, [data-embed] #share, [data-embed] #shortcuts-btn, [data-embed] #theme, [data-embed] #learn, [data-embed] #menu-btn,
-      [data-embed] #coach, [data-embed] #shared-note, [data-embed] #restored-note { display: none !important; }
+      [data-embed] #coach, [data-embed] #shared-note, [data-embed] #restored-note, [data-embed] #intro-note { display: none !important; }
       [data-embed] #app { padding: 0.5rem; gap: 0.5rem; }
       /* The inline embed (?embed=inline): framed inside a Bynk page, which carries the brand
          and its own "Open in playground" link, so neither is repeated here. */
@@ -412,11 +416,12 @@
       .recent-title { margin: 1.25rem 0 0.5rem; font: 600 0.75rem/1rem var(--font-sans); letter-spacing: 0.06em;
         text-transform: uppercase; color: var(--ink-muted); }
       /* A small line, not a bar: it goes away by itself at the first edit or run. */
-      #restored-note { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.75rem; font-size: 0.8125rem; color: var(--ink-muted); }
-      #restored-note button { min-height: 1.75rem; padding: 0.125rem 0.375rem; font-size: 0.8125rem; }
-      #restored-note[hidden] { display: none; }
-      #restored-note span { flex: 1; }
-      #app:has(#restored-note:not([hidden])) { grid-template-rows: auto auto 1fr; }
+      :is(#intro-note, #restored-note) { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.75rem; font-size: 0.8125rem; color: var(--ink-muted); }
+      :is(#intro-note, #restored-note) button { min-height: 1.75rem; padding: 0.125rem 0.375rem; font-size: 0.8125rem; }
+      #intro-note a { color: var(--accent); }
+      :is(#intro-note, #restored-note)[hidden] { display: none; }
+      :is(#intro-note, #restored-note) > span { flex: 1; }
+      #app:has(:is(#intro-note, #restored-note):not([hidden])) { grid-template-rows: auto auto 1fr; }
       /* A share link that could not be opened (#26). Shown in the embed too: an embedded
          link that has expired should say so. */
       #link-note { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface-raised);
@@ -587,6 +592,11 @@
         <span id="link-note-text"></span>
         <button id="link-dismiss" class="link">Dismiss</button>
       </div>
+      <!-- What this is, for a first visit: shown until dismissed, or until there is a saved snippet to restore. -->
+      <div id="intro-note" hidden>
+        <span>Bynk is a typed language for Cloudflare Workers. The compiler checks your routes, data rules and stored state together. <a href="https://bynk-lang.org/" target="_blank" rel="noopener">About Bynk <span aria-hidden="true">↗</span></a></span>
+        <button id="intro-dismiss" class="link">Dismiss</button>
+      </div>
       <!-- Goes away at the first edit or run. -->
       <div id="restored-note" hidden>
         <span>Restored your last snippet, kept in this browser only.</span>
@@ -640,7 +650,7 @@
         <section id="tour-end" class="tour" aria-labelledby="tour-end-title" hidden>
           <div class="tour-meta"><span>Tour · complete</span><button id="tour-end-close" class="link">Close</button></div>
           <h2 id="tour-end-title" tabindex="-1">You finished the tour</h2>
-          <p>You have met services and capabilities, Bynk's data types, and how it handles a missing value or a failure. Where next:</p>
+          <p>You have met services and capabilities, Bynk's data types, how it handles a missing value or a failure, and an agent that keeps state. Where next:</p>
           <ul class="tour-next-steps">
             <li><button id="tour-end-examples" class="link">Browse the examples</button>: <em>Lists and fold</em> and <em>Variants that carry data</em> go past the tour.</li>
             <li><a href="https://bynk-lang.org/book/tutorials/02-http-service/" target="_blank" rel="noopener">Build an HTTP service <span aria-hidden="true">↗</span></a>, the Book's next tutorial.</li>
@@ -710,6 +720,8 @@
             <li><strong>Withheld:</strong> <code>Fetch</code> and <code>Secrets</code>. The sandbox has no network and no secret store, so a program that uses them compiles, but the call fails when it runs.</li>
             <li><strong>Not runnable:</strong> a program that consumes <code>bynk.cloudflare</code> (<code>Kv</code>, <code>R2</code>, <code>Queue</code> and the rest of the platform) is checked here but can't run in a browser.</li>
           </ul>
+          <h3>Stored state</h3>
+          <p>An <code>agent</code> works here, and keeps its <code>store</code> fields between calls in the same run. Nothing is kept afterwards: each Run starts with empty agents. Deployed, each agent key is a Cloudflare Durable Object and its data lasts.</p>
           <h3>Running the rest</h3>
           <p>Install Bynk to run any program on your own machine, then deploy it to Cloudflare Workers when it's ready.</p>
           <ul class="tour-next-steps">

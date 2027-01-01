@@ -20,7 +20,7 @@ export interface Example {
 /// The gallery's sections, in reading order: a newcomer starts at the top. EXAMPLES is
 /// listed in the same order, so it reads top to bottom too (and its first entry is the
 /// opening program).
-export const GROUPS = ["Start here", "Data types", "Functions and collections", "Missing values and errors"];
+export const GROUPS = ["Start here", "Data types", "Functions and collections", "Missing values and errors", "Stored state"];
 
 export const EXAMPLES: Example[] = [
   {
@@ -398,6 +398,45 @@ service playground {
 		match nextAge("41") {
 			Ok(n) => n,
 			Err(_) => 0,
+		}
+	}
+}
+`,
+  },
+  {
+    id: "agent",
+    title: "A vote counter",
+    group: "Stored state",
+    tour: "agent",
+    blurb: "An agent keeps data between calls, for each key.",
+    source: `context demo.votes
+
+agent Poll {
+	key topic: String
+
+	store votes: Cell[Int]
+
+	on call vote() -> Effect[Result[Int, String]] {
+		if votes >= 2 {
+			Err("this poll is closed")
+		} else {
+			let _ <- votes.update((n) => n + 1)
+			Ok(votes)
+		}
+	}
+}
+
+actor Worker { auth = Internal }
+
+service playground {
+	on call() -> Effect[String] by Worker {
+		let _ <- Poll("tea").vote()
+		let _ <- Poll("tea").vote()
+		let third <- Poll("tea").vote()
+		let other <- Poll("coffee").vote()
+		match third {
+			Ok(n) => "tea has \\(n) votes",
+			Err(e) => "tea: \\(e); coffee: \\(other.getOrElse(0)) vote",
 		}
 	}
 }
