@@ -1,65 +1,29 @@
-// Help for a diagnostic row: where to read about its code, and a one-line "Try:" hint
-// for the mistakes newcomers make most.
+// Help for a diagnostic row: where to read about its code, and what to try: a one-line
+// "Try:" hint for the mistakes newcomers make most, or the compiler's own notes.
 //
-// Every compiler code is listed in the Book's diagnostic index, grouped by the code's
-// second dotted segment (`bynk.types.return_mismatch` → "Type checking"). The index has
-// no per-code anchors, so a row links to its category's section; the index itself links
-// the curated codes on to their concept pages.
+// The compiler sends each diagnostic with a link to its code's own page in the Book, and
+// with notes that say more about it, often what to write instead.
 
-const INDEX = "https://bynk-lang.org/book/reference/diagnostics/";
-
-// The index's section anchors, keyed by code segment. Read off the published page's
-// `<h2 id>`s rather than slugged from the titles, so a heading like "Properties
-// (generative tests)" can't be guessed wrong. A segment not listed here is in "Other".
-const SECTIONS: Record<string, string> = {
-  actor: "actors",
-  agent: "agents",
-  agents: "agents",
-  asset: "static-assets",
-  boundary: "boundaries",
-  capability: "capabilities",
-  cloudflare: "cloudflare",
-  consumes: "consumes",
-  context: "contexts",
-  contract: "contracts",
-  cron: "cron",
-  doc: "doc-comments",
-  effect: "effects",
-  embed: "embedded-text",
-  expect: "expectations",
-  exports: "exports",
-  given: "given-capabilities",
-  http: "http",
-  lex: "lexer",
-  messages: "message-bundles",
-  observe: "observation",
-  parse: "parser",
-  project: "project",
-  property: "properties-generative-tests",
-  provider: "providers",
-  queue: "queue",
-  record_spread: "record-spread",
-  refine: "refinement",
-  resolve: "resolution",
-  service: "services",
-  stability: "stability",
-  suite: "suites-and-cases",
-  transition: "transitions-step-invariants",
-  types: "type-checking",
-  uses: "uses",
-  val: "value-fabrication",
-};
+import type { Diagnostic } from "./shared";
 
 // Codes the playground makes up itself (a formatter failure, a wasm fault): not in the
 // compiler's index, so there is nothing to link to.
-const LOCAL = new Set(["format", "wasm"]);
+const LOCAL = /^bynk\.(format|wasm)(\.|$)/;
 
-/// The diagnostic index section that documents `code`, or null for a code that isn't
-/// the compiler's.
-export function learnMoreHref(code: string): string | null {
-  const [root, segment] = code.split(".");
-  if (root !== "bynk" || !segment || LOCAL.has(segment)) return null;
-  return `${INDEX}#${SECTIONS[segment] ?? "other"}`;
+/// The Book page for a diagnostic's code, or null for a code that isn't the compiler's.
+export function learnMoreHref(d: Pick<Diagnostic, "category" | "href">): string | null {
+  return d.href && !LOCAL.test(d.category) ? d.href : null;
+}
+
+// An editor with one unnamed file has no path to get wrong. Bynk 1.6.0 and earlier report
+// one all the same after any syntax error, with a span over the whole program.
+const PATH_MISMATCH = "bynk.project.inconsistent_commons_name";
+
+/// The diagnostics worth showing: without the path error that follows a syntax error. On
+/// its own it stays, so a failed compile never comes with no reason.
+export function relevant(diags: Diagnostic[]): Diagnostic[] {
+  const rest = diags.filter((d) => d.category !== PATH_MISMATCH);
+  return rest.some((d) => d.severity === "error") ? rest : diags;
 }
 
 const TYPE_MISMATCH = "Make the two types agree: convert the value, or change the type that was declared.";
@@ -86,4 +50,11 @@ const HINTS: Record<string, string> = {
 /// A one-line fix to try for `code`, or null when there isn't a stock one.
 export function hintFor(code: string): string | null {
   return HINTS[code] ?? null;
+}
+
+/// What to show under a diagnostic: the stock hint for its code, which is written for
+/// someone new to Bynk, or else the compiler's own notes.
+export function helpFor(d: Pick<Diagnostic, "category" | "notes">): string[] {
+  const hint = hintFor(d.category);
+  return hint ? [`Try: ${hint}`] : (d.notes ?? []).map((note) => `Note: ${note}`);
 }

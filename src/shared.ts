@@ -50,6 +50,10 @@ export interface Diagnostic {
   severity: "error" | "warning";
   category: string;
   message: string;
+  /// The code's page in the Book, and the compiler's notes on this report. Absent on the
+  /// diagnostics the playground makes up itself.
+  href?: string;
+  notes?: string[];
 }
 
 /// The wasm `bynk_compile` result.

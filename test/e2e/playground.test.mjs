@@ -212,7 +212,7 @@ test("a diagnostic links its code to the Book, hints at a fix, and still jumps t
   })()`);
   assert.deepEqual(link, {
     text: "bynk.given.undeclared_capability ↗",
-    href: "https://bynk-lang.org/book/reference/diagnostics/#given-capabilities",
+    href: "https://bynk-lang.org/d/bynk.given.undeclared_capability",
     target: "_blank",
     inButton: false,
   });
@@ -222,6 +222,23 @@ test("a diagnostic links its code to the Book, hints at a fix, and still jumps t
   // The message is still a button that puts the cursor on the offending line.
   await page.click(".diag-jump");
   assert.match(await page.text(".cm-activeLine"), /Logger\.info/);
+});
+
+test("every error is in view after a failed run, and a repeated hint is given once", { skip }, async () => {
+  const lets = ["one", "two", "three"].map((w, i) => `\t\tlet ${"abc"[i]} = ${w}\n`).join("");
+  share.store.set(
+    "threeerrors",
+    `context demo.t\n\nactor Worker { auth = Internal }\n\nservice playground {\n\ton call() -> Effect[String] by Worker {\n${lets}\t\t"x"\n\t}\n}\n`,
+  );
+  await fresh("?s=threeerrors");
+  await page.click("#run");
+  await page.waitFor(`document.querySelectorAll(".diag").length === 3`, "three rows");
+  const list = await page.eval(`(() => {
+    const el = document.getElementById("diagnostics");
+    return { over: el.scrollHeight - el.clientHeight, hints: el.querySelectorAll(".diag-hint").length };
+  })()`);
+  assert.ok(list.over <= 1, `all in view, give or take rounding (${list.over}px over)`);
+  assert.equal(list.hints, 1);
 });
 
 test("on a wide screen the compiled JS moves beside the editor, follows each run, and stays there", { skip }, async () => {

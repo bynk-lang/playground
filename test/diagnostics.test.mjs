@@ -1,5 +1,5 @@
-// A diagnostic row's help (src/diagnostics.ts): every compiler code links to its section
-// of the Book's diagnostic index, and each "Try:" hint is keyed by a code the staged
+// A diagnostic row's help (src/diagnostics.ts): every compiler code links to its own page
+// in the Book, and each "Try:" hint is keyed by a code the staged
 // compiler really emits for that mistake, so a renamed code fails here, not silently.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +12,7 @@ await init({ module_or_path: await readFile(new URL("bynk_wasm_bg.wasm", vendor)
 
 const source = await readFile(new URL("../src/diagnostics.ts", import.meta.url), "utf8");
 const { code } = await transform(source, { loader: "ts", format: "esm" });
-const { hintFor, learnMoreHref } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+const { helpFor, hintFor, learnMoreHref, relevant } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 
 const program = (body, { decls = "", given = " given Logger" } = {}) =>
   `context demo.t\n\nconsumes bynk { Logger }\nactor Worker { auth = Internal }\n${decls}\nservice playground {\n\ton call() -> Effect[String] by Worker${given} {\n${body}\n\t}\n}\n`;
@@ -45,27 +45,33 @@ const MISTAKES = [
 
 for (const [what, src, expected] of MISTAKES) {
   test(`${what} reports ${expected}, which has a hint and a docs link`, () => {
-    const codes = JSON.parse(bynk_compile(src)).diagnostics.map((d) => d.category);
-    assert.ok(codes.includes(expected), `expected ${expected}, got ${codes.join(", ")}`);
+    const found = JSON.parse(bynk_compile(src)).diagnostics;
+    const d = found.find((d) => d.category === expected);
+    assert.ok(d, `expected ${expected}, got ${found.map((d) => d.category).join(", ")}`);
     assert.ok(hintFor(expected), `a hint for ${expected}`);
-    assert.match(learnMoreHref(expected), /^https:\/\/bynk-lang\.org\/book\/reference\/diagnostics\/#[a-z-]+$/);
+    assert.deepEqual(helpFor(d), [`Try: ${hintFor(expected)}`]);
+    assert.equal(learnMoreHref(d), `https://bynk-lang.org/d/${expected}`);
   });
 }
 
-test("a code links to its category's section of the diagnostic index", () => {
-  const index = "https://bynk-lang.org/book/reference/diagnostics/";
-  assert.equal(learnMoreHref("bynk.types.non_exhaustive_match"), `${index}#type-checking`);
-  assert.equal(learnMoreHref("bynk.given.unused_capability"), `${index}#given-capabilities`);
-  assert.equal(learnMoreHref("bynk.property.whatever"), `${index}#properties-generative-tests`);
-  assert.equal(learnMoreHref("bynk.actor.missing_by_on_call"), `${index}#actors`);
-  assert.equal(learnMoreHref("bynk.parse.expected_unit_header"), `${index}#parser`);
-  // A segment the index doesn't head is listed under "Other".
-  assert.equal(learnMoreHref("bynk.target.vendor_required"), `${index}#other`);
+test("a code without a hint shows the compiler's own notes", () => {
+  const [d] = JSON.parse(bynk_compile(program(`\t\tlet _ <- Logger.info("hi")\n\t\t"a" + "b"`))).diagnostics;
+  assert.equal(d.category, "bynk.types.type_mismatch");
+  assert.match(helpFor(d).join("\n"), /^Note: .*use string interpolation/);
+  assert.deepEqual(helpFor({ category: "bynk.format" }), []);
 });
 
-test("the playground's own codes have no docs link, and most codes no hint", () => {
-  assert.equal(learnMoreHref("bynk.format"), null);
-  assert.equal(learnMoreHref("bynk.wasm.panic"), null);
-  assert.equal(learnMoreHref("not.a.code"), null);
-  assert.equal(hintFor("bynk.parse.expected_unit_header"), null);
+test("a syntax error comes without the error about the file's path", () => {
+  const { diagnostics } = JSON.parse(bynk_compile(program(`\t\tlet a = 1;\n\t\t"x"`)));
+  assert.deepEqual(relevant(diagnostics).map((d) => d.category), ["bynk.lex.unexpected_character"]);
+  // Alone, it is the only reason there is.
+  const path = { category: "bynk.project.inconsistent_commons_name", severity: "error" };
+  assert.deepEqual(relevant([path]), [path]);
+  assert.deepEqual(relevant([]), []);
+});
+
+test("the playground's own codes have no docs link", () => {
+  assert.equal(learnMoreHref({ category: "bynk.format" }), null);
+  assert.equal(learnMoreHref({ category: "bynk.wasm" }), null);
+  assert.equal(learnMoreHref({ category: "bynk.wasm.panic", href: "https://bynk-lang.org/d/bynk.wasm.panic" }), null);
 });
