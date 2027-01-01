@@ -1121,6 +1121,13 @@ async function presentShareLink(url: string, kind: "short" | "hash"): Promise<vo
       ? "Short links expire after 30 days. The self-contained link never expires."
       : "Self-contained link: the whole program is in the URL, so it needs no server and never expires.";
   $("share-hash").hidden = !(kind === "short" && shareLinks?.hash);
+  // What someone typed as an argument may not be meant for whoever gets the link.
+  const args = new URL(url).searchParams.get("args");
+  $("share-args").hidden = args === null;
+  if (args !== null) {
+    const names = Object.keys(decodeArgs(args));
+    $("share-args-text").textContent = `This link includes what you typed under Arguments: ${names.join(", ")}.`;
+  }
   ($("embed-code") as HTMLTextAreaElement).value = embedCode(url);
   // Clipboard access can be denied (insecure context, permissions): then leave the
   // link selected in the box so Ctrl/Cmd+C works.
@@ -1140,6 +1147,7 @@ async function share(): Promise<void> {
   ($("share-copy") as HTMLButtonElement).disabled = true;
   $("share-note").textContent = "";
   $("share-hash").hidden = true;
+  $("share-args").hidden = true;
   setShareStatus("Creating link…");
   dialog.showModal();
 
@@ -1167,6 +1175,13 @@ async function share(): Promise<void> {
   await presentShareLink(short ?? hash, short ? "short" : "hash");
 }
 
+// A share link without the argument values.
+function withoutArgs(url: string): string {
+  const u = new URL(url);
+  u.searchParams.delete("args");
+  return u.toString();
+}
+
 function mountShareSheet(): void {
   const dialog = $("share-sheet") as HTMLDialogElement;
   $("share-copy").addEventListener("click", async () => {
@@ -1178,6 +1193,14 @@ function mountShareSheet(): void {
     const box = $("embed-code") as HTMLTextAreaElement;
     setShareStatus((await copyText(box.value)) ? "✓ Embed code copied" : "Copy the code from the box.", "ok");
     box.select();
+  });
+  $("share-args-drop").addEventListener("click", () => {
+    if (!shareLinks) return;
+    const { short, hash } = shareLinks;
+    const url = ($("share-url") as HTMLInputElement).value;
+    shareLinks = { short: short && withoutArgs(short), hash: withoutArgs(hash) };
+    void presentShareLink(withoutArgs(url), url === short ? "short" : "hash");
+    $("share-copy").focus();
   });
   $("share-hash").addEventListener("click", () => {
     if (shareLinks) void presentShareLink(shareLinks.hash, "hash");
@@ -1357,6 +1380,15 @@ function resetToOriginal(): void {
   void compileAndRun();
 }
 
+// Nothing has run for what the editor now holds.
+function clearResult(): void {
+  lastReply = undefined;
+  lastFiles = [];
+  lastNote = "Press Run to see the result.";
+  renderDiagnostics([]);
+  renderOutput();
+}
+
 // The example last loaded from the gallery, shown as "Current" there.
 let currentExampleId: string | null = EXAMPLES[0].id;
 
@@ -1517,6 +1549,8 @@ function nextTour(): void {
   if (!tourDone) return;
   if (tourIndex === TOUR.length - 1) {
     exitTour();
+    // The editor holds another program again, so the last step's result is not its own.
+    clearResult();
     setStatus("tour complete", "ok");
     window.history.replaceState(null, "", location.pathname);
     // Where to go next, in the tour card's place; focus follows, as Finish has gone.

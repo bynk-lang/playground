@@ -379,6 +379,9 @@
       #share-status { margin: 0; min-height: 1.375rem; font-weight: 600; color: var(--ink-muted); }
       #share-status[data-kind="ok"] { color: var(--accent); }
       #share-status[data-kind="error"] { color: var(--danger); }
+      #share-args { margin: 0.25rem 0; color: var(--brand-text); }
+      #share-args button { padding-left: 0; }
+      #share-args[hidden] { display: none; }
       #share-note { margin: 0.25rem 0 0.5rem; color: var(--ink-muted); }
 
       .embed { margin-top: 0.75rem; }
@@ -692,6 +695,7 @@
           <button id="share-copy" class="primary" disabled>Copy</button>
         </div>
         <p id="share-status" role="status" aria-live="polite"></p>
+        <p id="share-args" role="status" hidden><span id="share-args-text"></span> <button id="share-args-drop" class="link">Make a link without them</button></p>
         <p id="share-note"></p>
         <button id="share-hash" class="link" hidden>Use the self-contained link instead</button>
         <details class="embed">

@@ -567,6 +567,13 @@ test("a shared link keeps its arguments, as a short link and as a self-contained
   await page.waitFor(`document.getElementById("share-url").value.includes("#")`, "a self-contained link");
   const hash = await page.eval(`document.getElementById("share-url").value`);
   assert.match(hash, /\?args=[^#]+#/);
+
+  // The sheet says the values are in the link, and can leave them out of it.
+  assert.match(await page.text("#share-args"), /includes what you typed under Arguments: .*name/);
+  await page.click("#share-args-drop");
+  await page.waitFor(`!document.getElementById("share-url").value.includes("args=")`, "a link without the values");
+  assert.equal(await page.visible("#share-args"), false);
+  assert.ok(!(await page.eval(`location.href`)).includes("args="), "nor in the address bar");
   await fresh(hash.replace(/^https?:\/\/[^/]+\//, ""));
   await page.waitFor(`/Lin x3 #abc/.test(document.getElementById("output").textContent)`, "the self-contained link's run");
 });
@@ -785,6 +792,7 @@ test("finishing the tour shows where to go next, with the tour to start over", {
   assert.equal(await page.visible("#tour-end"), true);
   assert.equal(await page.eval(`document.activeElement.id`), "tour-end-title", "focus moves to the panel, as Finish has gone");
   assert.equal(await status(), "tour complete");
+  assert.match(await page.text("#output"), /^Press Run to see the result/, "the last step's result is gone with its program");
   const hrefs = await page.eval(`[...document.querySelectorAll("#tour-end a")].map((a) => a.href)`);
   for (const want of ["https://bynk-lang.org/book/tutorials/02-http-service/", "https://bynk-lang.org/book/", "https://bynk-lang.org/book/introduction/install/"]) {
     assert.ok(hrefs.includes(want), want);
