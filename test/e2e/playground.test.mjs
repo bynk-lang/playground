@@ -120,6 +120,8 @@ test("Format on source it cannot parse leaves it alone and says where", { skip }
   assert.match(row, /bynk\.format/);
   // The formatter's failure is the playground's own, not a compiler code: no docs link, no hint.
   assert.equal(await page.eval(`document.querySelector(".diag a, .diag-hint")`), null);
+  // The last run's result is still there, so the list leaves it its space.
+  assert.equal(await page.eval(`document.getElementById("results").classList.contains("blocked")`), false);
 });
 
 test("Shift+Alt+F formats from inside the editor", { skip }, async () => {

@@ -59,9 +59,12 @@ test("a code without a hint shows the compiler's own notes", () => {
   assert.equal(d.category, "bynk.types.type_mismatch");
   assert.match(helpFor(d).join("\n"), /^Note: .*use string interpolation/);
   assert.deepEqual(helpFor({ category: "bynk.format" }), []);
-  // After 1.6.0 the compiler knows the words of TypeScript that Bynk lacks.
-  const note = "Bynk has no `return`: a block's value is its last expression";
-  assert.deepEqual(helpFor({ category: "bynk.resolve.unknown_name", notes: [note] }), [`Note: ${note}`]);
+});
+
+test("a note about this very report wins over the stock hint", () => {
+  const src = `context demo.t\n\nagent A {\n\tkey id: String\n\n\tstore n: Cell[Int]\n\n\ton call f() -> Effect[String] {\n\t\tid\n\t}\n}\n`;
+  const d = JSON.parse(bynk_compile(src)).diagnostics.find((d) => d.category === "bynk.resolve.unknown_name");
+  assert.match(helpFor(d).join("\n"), /^Note: .*self\.id/);
 });
 
 test("a syntax error comes without the error about the file's path", () => {

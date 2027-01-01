@@ -12,7 +12,7 @@ const LOCAL = /^bynk\.(format|wasm)(\.|$)/;
 
 /// The Book page for a diagnostic's code, or null for a code that isn't the compiler's.
 export function learnMoreHref(d: Pick<Diagnostic, "category" | "href">): string | null {
-  return d.href && !LOCAL.test(d.category) ? d.href : null;
+  return d.href?.startsWith("https://bynk-lang.org/") && !LOCAL.test(d.category) ? d.href : null;
 }
 
 // An editor with one unnamed file has no path to get wrong. Bynk 1.6.0 and earlier report
@@ -52,11 +52,21 @@ export function hintFor(code: string): string | null {
   return HINTS[code] ?? null;
 }
 
-/// What to show under a diagnostic: the stock hint for its code, which is written for
-/// someone new to Bynk, or else the compiler's own notes.
+// The notes the compiler puts on every report of a hinted code. The hint says the same,
+// for someone new to Bynk, so it stands in for them.
+const STOCK_NOTES = [
+  /^`by Caller` admits any context/,
+  /^add `.+` to the handler's `given` clause/,
+  /^alternatively, use the capability in the body/,
+  /^add a match arm for this variant/,
+  /^only parameters, `let` bindings, and functions/,
+];
+
+/// What to show under a diagnostic: the stock hint for its code, unless the compiler has
+/// something to say about this very report, else the compiler's notes.
 export function helpFor(d: Pick<Diagnostic, "category" | "notes">): string[] {
-  // An unknown name such as `return` is no misspelling: its note says what Bynk has instead.
-  const foreign = d.category === "bynk.resolve.unknown_name" && d.notes?.[0]?.startsWith("Bynk has no ");
-  const hint = foreign ? null : hintFor(d.category);
-  return hint ? [`Try: ${hint}`] : (d.notes ?? []).map((note) => `Note: ${note}`);
+  const notes = d.notes ?? [];
+  const hint = hintFor(d.category);
+  const specific = hint ? notes.filter((note) => !STOCK_NOTES.some((stock) => stock.test(note))) : notes;
+  return hint && specific.length === 0 ? [`Try: ${hint}`] : specific.map((note) => `Note: ${note}`);
 }

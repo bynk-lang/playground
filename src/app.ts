@@ -280,8 +280,7 @@ function markEdited(): void {
 function renderDiagnostics(diags: Diagnostic[]): void {
   const panel = $("diagnostics");
   panel.innerHTML = "";
-  // Errors mean nothing ran, so the list may use the space the result would have had.
-  $("results").classList.toggle("blocked", diags.some((d) => d.severity === "error"));
+  $("results").classList.remove("blocked");
   if (diags.length === 0) {
     panel.classList.add("empty");
     return;
@@ -762,6 +761,8 @@ async function compileAndRun(remember = false): Promise<TourOutcome> {
   lastFiles = result.ok ? result.files : [];
 
   if (!result.ok) {
+    // Nothing ran, so the list may use the space the result would have had.
+    $("results").classList.add("blocked");
     const n = result.diagnostics.filter((d) => d.severity === "error").length;
     lastNote = `Fix the ${n} error${n === 1 ? "" : "s"} above, then run again.`;
     renderOutput();
