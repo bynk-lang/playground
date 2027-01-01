@@ -1382,6 +1382,8 @@ function resetToOriginal(): void {
 
 // Nothing has run for what the editor now holds.
 function clearResult(): void {
+  // A run still going is the old program's: its reply counts as superseded.
+  runSeq++;
   lastReply = undefined;
   lastFiles = [];
   lastNote = "Press Run to see the result.";

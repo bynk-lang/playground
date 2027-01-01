@@ -560,6 +560,17 @@ test("a shared link keeps its arguments, as a short link and as a self-contained
   await fresh(short.replace(/^https?:\/\/[^/]+\/?/, "/").replace(/^\//, ""));
   await page.waitFor(`/Lin x3 #abc/.test(document.getElementById("output").textContent)`, "the short link's run");
 
+  // A link without the values: neither kind holds them.
+  await page.click("#share-sheet .gallery-head button");
+  await page.click("#share");
+  await page.waitFor(`document.getElementById("share-url").value.includes("?s=")`, "a short link again");
+  await page.click("#share-args-drop");
+  await page.waitFor(`!document.getElementById("share-url").value.includes("args=")`, "a short link without the values");
+  assert.match(await page.eval(`document.getElementById("share-url").value`), /\?s=[^&]+$/);
+  await page.click("#share-hash");
+  await page.waitFor(`document.getElementById("share-url").value.includes("#")`, "the self-contained one");
+  assert.ok(!(await page.eval(`document.getElementById("share-url").value`)).includes("args="));
+
   // The self-contained link, when the share service is down.
   share.state.down = true;
   await page.click("#share-sheet .gallery-head button");
@@ -804,6 +815,16 @@ test("finishing the tour shows where to go next, with the tour to start over", {
   await page.eval(`document.getElementById("gallery").close()`);
   await page.click("#tour-end-close");
   assert.equal(await page.visible("#tour-end"), false);
+
+  // A run still going when Finish is pressed doesn't bring the step's result back.
+  await fresh("?tour=agent");
+  await page.click("#tour-solution");
+  await page.click("#tour-check");
+  await page.waitFor(`document.getElementById("tour-feedback").dataset.kind === "ok"`, "the last step passes");
+  await page.eval(`(document.getElementById("run").click(), document.getElementById("tour-next").click())`);
+  await new Promise((r) => setTimeout(r, 1000));
+  assert.match(await page.text("#output"), /^Press Run to see the result/);
+  assert.equal(await status(), "tour complete");
 
   // Start tour over goes back to step 1 with progress cleared.
   await finish();
