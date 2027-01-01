@@ -243,6 +243,16 @@ test("every error is in view after a failed run, and a repeated hint is given on
   assert.equal(list.hints, 1);
 });
 
+test("a first visit says what Bynk is, until dismissed", { skip }, async () => {
+  await fresh();
+  assert.equal(await page.visible("#intro-note"), true);
+  assert.match(await page.text("#intro-note"), /typed language for Cloudflare Workers/);
+  await page.click("#intro-dismiss");
+  assert.equal(await page.visible("#intro-note"), false);
+  await fresh("?embed=1");
+  assert.equal(await page.visible("#intro-note"), false);
+});
+
 test("on a wide screen the compiled JS moves beside the editor, follows each run, and stays there", { skip }, async () => {
   await page.setViewport(1440, 900);
   try {
@@ -689,6 +699,7 @@ test("the gallery reads in sections from a starting point, and examples and tour
     "Data types",
     "Functions and collections",
     "Missing values and errors",
+    "Stored state",
   ]);
   assert.equal(await page.eval(`document.querySelector("#gallery-grid .card-title").textContent`), "Hello, world");
 
@@ -740,7 +751,7 @@ test("the tour: a wrong answer gets a hint, the solution passes, progress is rem
   await page.click("#tour-check");
   await page.waitFor(`document.getElementById("tour-feedback").dataset.kind === "ok"`, "step 1 passes");
   assert.equal(await page.eval(`document.getElementById("tour-next").disabled`), false);
-  assert.equal(await page.text("#tour-btn"), "Tour · 1/9");
+  assert.equal(await page.text("#tour-btn"), "Tour · 1/10");
 
   // Step 2 starts failing to compile; Check says so and keeps Next locked.
   await page.click("#tour-next");
@@ -753,7 +764,7 @@ test("the tour: a wrong answer gets a hint, the solution passes, progress is rem
   // A fresh visit offers to continue where the learner left off.
   await page.goto(app.url);
   await settled();
-  assert.equal(await page.text("#tour-btn"), "Tour · 1/9");
+  assert.equal(await page.text("#tour-btn"), "Tour · 1/10");
   await page.click("#tour-btn");
   await page.waitFor(`document.getElementById("tour-count").textContent.includes("step 2 of")`, "resume at step 2");
 });
@@ -761,8 +772,8 @@ test("the tour: a wrong answer gets a hint, the solution passes, progress is rem
 test("finishing the tour shows where to go next, with the tour to start over", { skip }, async () => {
   // Pass the last step and press Finish.
   const finish = async () => {
-    await fresh("?tour=question");
-    await page.waitFor(`document.getElementById("tour-count").textContent.includes("step 9 of")`, "the last step");
+    await fresh("?tour=agent");
+    await page.waitFor(`document.getElementById("tour-count").textContent.includes("step 10 of")`, "the last step");
     await page.click("#tour-solution");
     await page.click("#tour-check");
     await page.waitFor(`document.getElementById("tour-feedback").dataset.kind === "ok"`, "the last step passes");
