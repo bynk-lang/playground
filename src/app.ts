@@ -1218,6 +1218,13 @@ function hideRestoredNote(): void {
   $("restored-note").hidden = true;
 }
 
+// A first visit: no draft of their own, and not here for someone's shared snippet.
+function mountIntroNote(): void {
+  const note = $("intro-note");
+  note.hidden = restoredDraft || openedShared || linkProblem !== null || !!EMBED;
+  $("intro-dismiss").addEventListener("click", () => (note.hidden = true));
+}
+
 function mountRestoredNote(): void {
   const note = $("restored-note");
   if (restoredDraft) note.hidden = false;
@@ -1711,6 +1718,7 @@ async function main(): Promise<void> {
   mountShareSheet();
   mountSharedNote();
   mountRestoredNote();
+  mountIntroNote();
   mountLinkNote();
   if (EMBED && !INLINE) {
     // "Open in playground": the same snippet in the full page, in a new tab. An inline

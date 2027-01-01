@@ -431,4 +431,56 @@ service playground {
     hint: "The `?` goes straight after the call, with no space.",
     check: (o) => (!o.compiled ? "Still not compiling." : o.value === "42" ? null : "Expected 42."),
   },
+  {
+    id: "agent",
+    title: "Keep state in an agent",
+    prose:
+      "An `agent` keeps data between calls. Each `key` has data of its own, so `Counter(\"ada\")` and `Counter(\"bo\")` never share a count, and a `store` field is saved when the handler ends. `update` changes one, working from its old value. Deployed to Cloudflare, each key is a Durable Object. Here its data lasts for one run, so every Run starts again from 0.",
+    task: "`visit` returns the count but never changes it, so the second visit still says 0. Add `let _ <- count.update((n) => n + 1)` above the last line of `visit`.",
+    starter: `context tour.agent
+
+agent Counter {
+	key name: String
+
+	store count: Cell[Int]
+
+	on call visit() -> Effect[Int] {
+		count
+	}
+}
+
+actor Worker { auth = Internal }
+
+service playground {
+	on call() -> Effect[Int] by Worker {
+		let _ <- Counter("ada").visit()
+		Counter("ada").visit()
+	}
+}
+`,
+    solution: `context tour.agent
+
+agent Counter {
+	key name: String
+
+	store count: Cell[Int]
+
+	on call visit() -> Effect[Int] {
+		let _ <- count.update((n) => n + 1)
+		count
+	}
+}
+
+actor Worker { auth = Internal }
+
+service playground {
+	on call() -> Effect[Int] by Worker {
+		let _ <- Counter("ada").visit()
+		Counter("ada").visit()
+	}
+}
+`,
+    hint: "The new line goes inside `visit`, before `count`.",
+    check: (o) => (!o.compiled ? "Still not compiling." : o.value === "2" ? null : "Expected 2: one for each visit."),
+  },
 ];
